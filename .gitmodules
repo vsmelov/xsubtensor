@@ -4,4 +4,4 @@
 [submodule "subnet-vla"]
 	path = subnet-vla
 	url = https://vsmelov@github.com/vsmelov/xsubnet-template.git
-	branch = master-vla
+	branch = main
