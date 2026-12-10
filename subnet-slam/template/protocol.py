@@ -7,7 +7,8 @@ import typing
 import bittensor as bt
 
 
-ALLOWED_SOURCE_TYPES: typing.Tuple[str, ...] = ("stray", "airsim", "ue")
+# "video": phone video -> Gaussian splat, scenes from the Konnex 3D showcase (2026-12-10, see template/showcase.py)
+ALLOWED_SOURCE_TYPES: typing.Tuple[str, ...] = ("stray", "airsim", "ue", "video")
 BETA_PROTOCOL_VERSION = "semantic-slam-beta-v1"
 DEFAULT_HOLDOUT_POLICY_ID = "random-100-of-1000-v1"
 DEFAULT_INPUT_MANIFEST_URL = "https://example.com/semantic-slam/input-manifest.json"

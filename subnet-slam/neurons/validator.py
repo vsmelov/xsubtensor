@@ -57,12 +57,29 @@ class Validator(BaseValidatorNeuron):
         - Updating the scores
         """
         # TODO(developer): Rewrite this function based on your protocol definition.
-        return await forward(self)
+        result = await forward(self)
+        self.last_round_at = time.time()  # watched by the main loop below (konnex/033)
+        return result
 
 
 # The main function parses the configuration and runs the validator.
 if __name__ == "__main__":
+    import os
     with Validator() as validator:
         while True:
+            # 2026-12-10 konnex/033: on 2026-11-19 a chain RPC timeout killed the run thread while this loop kept
+            # printing "Validator running..." for 20 days (no rounds, no weights). Exit so docker restarts us.
+            thread = getattr(validator, "thread", None)
+            if thread is not None and not thread.is_alive():
+                bt.logging.error("Validator background thread died; exiting for a docker restart.")
+                os._exit(1)
+            # A round (forward + sleep + sync/set_weights) must finish at least every 3 forward_sleep periods.
+            stale_after = 3 * float(validator.config.neuron.forward_sleep) + 900
+            last = getattr(validator, "last_round_at", None) or getattr(validator, "started_at", None)
+            if last is None:
+                validator.started_at = time.time()
+            elif time.time() - last > stale_after:
+                bt.logging.error(f"No validation round for {time.time() - last:.0f}s; exiting for a docker restart.")
+                os._exit(1)
             bt.logging.info(f"Validator running... {time.time()}")
             time.sleep(5)

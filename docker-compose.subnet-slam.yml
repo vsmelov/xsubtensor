@@ -118,9 +118,12 @@ services:
       - ./subnet-slam/template:/app/template
       - ./subnet-slam/neurons:/app/neurons
       - ./subnet-slam/scripts:/app/scripts
+      # 2026-12-10 konnex/033: public round log for 3dmap.testnet.konnex.world (served at /semantic-slam-viewer/data/_subnet/)
+      - /home/ubuntu/knx-west/semantic-slam/out/_subnet:/app/public_out
     environment:
       NETUID: ${NETUID:-1}
       WALLET_NAME: ${VALIDATOR_WALLET:-slam-val}
+      KONNEX_SLAM_PUBLIC_OUT: /app/public_out
       SUBTENSOR_CHAIN_ENDPOINT: ${SUBTENSOR_CHAIN_ENDPOINT:-ws://subtensor-localnet:9944}
       KONNEX_SLAM_RUNTIME_BASE_URL: ${KONNEX_SLAM_RUNTIME_BASE_URL:-http://slam-runtime:8793}
       KONNEX_SLAM_RUNTIME_TIMEOUT: ${KONNEX_SLAM_RUNTIME_TIMEOUT:-30}
@@ -140,5 +143,6 @@ services:
           --axon.external_ip "$$IP" \
           --neuron.name slam-validator \
           --neuron.sample_size 2 \
+          --neuron.forward_sleep 900 \
           --neuron.validator_axon_ports 9141,9142 \
           --logging.info

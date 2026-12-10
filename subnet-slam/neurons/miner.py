@@ -2,6 +2,7 @@
 # Copyright © 2023 Yuma Rao
 # Copyright © 2023 <your name>
 
+import os
 import time
 import typing
 import uuid
@@ -19,6 +20,7 @@ from template.protocol import (
     normalize_source_type,
 )
 from template.runtime_client import runtime_base_url, runtime_timeout, try_post_json
+from template import showcase
 
 
 def _fallback_payload(
@@ -103,6 +105,18 @@ class Miner(BaseMinerNeuron):
 
         req_id = str(uuid.uuid4())[:8]
         t0 = time.monotonic()
+        if source_type == "video":
+            # 2026-12-10 konnex/033: Konnex 3D showcase scene -> our Gaussian splat reconstruction (replay).
+            profile = os.environ.get("KONNEX_SLAM_MINER_PROFILE", "max-960")
+            manifest = showcase.miner_artifact(showcase.catalogue(timeout=8.0), synapse.dataset_id, profile)
+            synapse.artifact_manifest = manifest
+            synapse.preview_url = (manifest or {}).get("flythrough_url") or (manifest or {}).get("public_url")
+            synapse.runtime_stats = {"mode": "showcase_replay", "profile": profile}
+            synapse.explain = ("Gaussian splat trained earlier on RunPod GPU (replay)" if manifest
+                               else "scene not found in the Konnex 3D showcase")
+            bt.logging.info(f"SLAM showcase [{req_id}] scene={synapse.dataset_id} profile={profile} "
+                            f"artifact={(manifest or {}).get('artifact_id')} in {time.monotonic() - t0:.2f}s")
+            return synapse
         payload = _fallback_payload(synapse, source_type, req_id, runtime_timeout(self.config))
         runtime_resp = try_post_json(
             runtime_base_url(self.config),
@@ -155,5 +169,10 @@ class Miner(BaseMinerNeuron):
 if __name__ == "__main__":
     with Miner() as miner:
         while True:
+            # 2026-12-10 konnex/033: if the background loop died (chain RPC timeout), exit so docker restarts us.
+            thread = getattr(miner, "thread", None)
+            if thread is not None and not thread.is_alive():
+                bt.logging.error("Miner background thread died; exiting for a docker restart.")
+                os._exit(1)
             bt.logging.info(f"Miner running... {time.time()}")
             time.sleep(5)
